@@ -1,0 +1,248 @@
+# Semantic Search - PERN Stack Project Rules
+
+## Project Overview
+This project is a semantic search application migrated from .NET to the PERN stack (PostgreSQL, Express.js, React, Node.js). The application provides semantic search capabilities using AI embeddings with vector similarity search.
+
+## Technology Stack
+
+### Backend
+- **Runtime**: Node.js (LTS version)
+- **Framework**: Express.js
+- **Language**: TypeScript
+- **Database**: PostgreSQL with pgvector extension for vector storage
+- **AI Embeddings**: Ollama with `nomic-embed-text` model (local installation)
+- **HTTP Client**: Axios or native fetch
+
+### Frontend
+- **Framework**: React (with TypeScript)
+- **Build Tool**: Vite or Create React App
+- **UI Library**: Modern, accessible UI components (ADA/AIRA compliant)
+
+### Infrastructure
+- **Containerization**: Docker & Docker Compose
+- **Database**: PostgreSQL container with pgvector extension
+- **Backend**: Node.js/Express container
+- **Vector Storage**: PostgreSQL with pgvector (replacing Qdrant)
+
+## Architecture Decisions
+
+### Database Migration
+- **From**: Qdrant (vector database) + separate storage
+- **To**: PostgreSQL with pgvector extension (unified database)
+- **Rationale**: Single database solution, better integration, PostgreSQL native support
+
+### API Structure
+- RESTful API design
+- Express.js routes for:
+  - `/api/blog-posts` - Blog post management
+  - `/api/search` - Semantic search endpoint
+  - `/api/embeddings` - Embedding generation
+  - `/api/urls` - URL crawling and processing
+  - `/api/urls/:urlId/process` - Process a URL and generate vectors
+  - `/api/urls/:urlId/changes` - Get changes since last crawl
+
+### Vector Storage
+- Use PostgreSQL `pgvector` extension for vector similarity search
+- Store embeddings as `vector` type in PostgreSQL
+- Use cosine similarity for search
+
+## Code Standards
+
+### TypeScript
+- Strict mode enabled
+- Use interfaces for models
+- Async/await for asynchronous operations
+- Error handling with try-catch blocks
+
+### Express.js
+- Use Express Router for route organization
+- Middleware for error handling
+- Environment variables for configuration
+- CORS enabled for frontend communication
+
+### Database
+- Use connection pooling (pg-pool)
+- Parameterized queries to prevent SQL injection
+- Migrations for schema management
+- Indexes on vector columns for performance
+
+### Accessibility
+- **CRITICAL**: All UI components must be ADA/AIRA compliant
+- Use semantic HTML
+- ARIA labels where appropriate
+- Keyboard navigation support
+- Screen reader compatibility
+
+## File Structure
+
+```
+/
+├── .cursorrules (this file)
+├── docker-compose.yml
+├── backend/
+│   ├── Dockerfile
+│   ├── package.json
+│   ├── tsconfig.json
+│   ├── src/
+│   │   ├── index.ts (Express app entry)
+│   │   ├── config/
+│   │   │   └── database.ts
+│   │   ├── models/
+│   │   │   ├── BlogPost.ts
+│   │   │   └── EmbeddingDocument.ts
+│   │   ├── services/
+│   │   │   ├── BlogRetrievalService.ts
+│   │   │   ├── VectorService.ts (PostgreSQL/pgvector)
+│   │   │   └── OllamaService.ts
+│   │   ├── routes/
+│   │   │   ├── blogPosts.ts
+│   │   │   └── search.ts
+│   │   └── utils/
+│   │       └── constants.ts
+│   └── migrations/
+│       └── 001_initial_schema.sql
+├── frontend/
+│   ├── package.json
+│   ├── src/
+│   │   ├── App.tsx
+│   │   ├── components/
+│   │   │   ├── UrlInput.tsx (URL input form for crawling)
+│   │   │   ├── SearchBar.tsx
+│   │   │   ├── SearchResults.tsx (Search results with change detection)
+│   │   │   └── UrlList.tsx (List of processed URLs)
+│   │   └── services/
+│   │       └── api.ts
+└── README.md
+```
+
+## Environment Variables
+
+### Backend (.env)
+```
+NODE_ENV=development
+PORT=3000
+DATABASE_URL=postgresql://user:password@postgres:5432/semanticsearch
+OLLAMA_URL=http://host.docker.internal:11434
+OLLAMA_MODEL=nomic-embed-text
+VECTOR_DIMENSIONS=768
+```
+
+### Frontend (.env)
+```
+REACT_APP_API_URL=http://localhost:3000/api
+```
+
+## Docker Configuration
+
+### Services
+1. **postgres**: PostgreSQL with pgvector extension
+2. **backend**: Node.js/Express API server
+3. **frontend**: React development server (optional, can run locally)
+
+### Networking
+- Services communicate via Docker network
+- Backend connects to PostgreSQL via service name
+- Ollama runs on host (host.docker.internal for Docker access)
+
+## Migration Notes
+
+### From .NET to Node.js Equivalents
+- `HttpClient` → Axios or fetch
+- `List<T>` → Array<T>
+- `Task<T>` → Promise<T>
+- `async/await` → Same syntax
+- `Guid.NewGuid()` → `uuid` package
+- `DateTime.UtcNow` → `new Date()`
+- `System.Text.Json` → `JSON.parse/stringify` or `jsonwebtoken`
+- `XDocument` → `xml2js` or `fast-xml-parser`
+
+### Database Schema
+- Blog posts stored in PostgreSQL with vector embeddings
+- URL sources tracked with last crawl timestamp
+- Use pgvector `vector` type for embeddings
+- Create indexes on vector columns for performance
+- Store metadata (title, url, content, source_url, last_crawled) alongside vectors
+- Track content hash for change detection
+
+## Development Workflow
+
+1. Start Docker containers: `docker-compose up -d`
+2. Run database migrations
+3. Start backend: `cd backend && npm run dev`
+4. Start frontend: `cd frontend && npm start`
+5. Ensure Ollama is running locally with `nomic-embed-text` model
+
+## Testing
+- Unit tests for services
+- Integration tests for API endpoints
+- E2E tests for search functionality
+
+## Performance Considerations
+- Index vector columns for fast similarity search
+- Use connection pooling for database
+- Cache embeddings when possible
+- Batch operations for bulk inserts
+
+## Security
+- Use environment variables for secrets
+- Parameterized queries (prevent SQL injection)
+- CORS configuration
+- Input validation and sanitization
+
+## Accessibility Requirements
+- **MANDATORY**: All components must be ADA/AIRA compliant
+- Test with screen readers
+- Ensure keyboard navigation
+- Provide alt text for images
+- Use proper heading hierarchy
+- Maintain color contrast ratios
+
+## URL Crawling and Change Detection
+
+### Frontend Requirements
+- **URL Input Component**: Allow users to input a root URL to crawl
+- **Processing Status**: Show real-time status of URL processing
+- **Change Detection**: When re-processing a URL, only show new/changed content
+- **Search Interface**: Search across all processed URLs with filters
+
+### Backend Requirements
+- **URL Crawling Service**: 
+  - Fetch and parse HTML content from URLs
+  - Extract text content (remove HTML tags)
+  - Generate embeddings for content chunks
+  - Store in database with source URL tracking
+- **Change Detection**:
+  - Calculate content hash for each processed page
+  - Compare with previous crawl
+  - Only return new or modified content on subsequent crawls
+  - Track last_crawled timestamp per URL
+- **Vector Storage**:
+  - Store content chunks as separate vectors
+  - Link vectors to source URL
+  - Enable search across all URLs or filter by source
+
+### Database Schema Extensions
+- `url_sources` table: Track root URLs and last crawl time
+- `content_hash` field: For change detection
+- `source_url` field: Link content to source URL
+- `chunk_index` field: Track position in document for context
+
+## Development Checkpoints
+
+### Checkpoint: URL Crawling + Semantic Search Working (2025-11-15)
+
+- **Description**: 
+  - Backend, PostgreSQL, and frontend containers are configured and running via `docker-compose`.
+  - URL crawling works end-to-end for sites like `https://mscollegiatestudentorgs.org`.
+  - Content is chunked, embedded with `nomic-embed-text` via Ollama, and stored in PostgreSQL with pgvector.
+  - Semantic search is functional from the frontend (e.g., searching for `HOSA` returns results from the processed URL).
+  - Search history and Clear Results button are implemented in the frontend.
+- **Command to restore environment for this checkpoint** (from project root):
+  - `cd C:\Users\markj\OneDrive-Developer\SemanticSearch`
+  - `docker-compose up -d`
+  - Open frontend in browser: `http://localhost:5173`
+- **Notes**:
+  - Ensure Ollama is running locally and the `nomic-embed-text` model is pulled.
+  - You can re-process URLs or perform additional searches without changing this checkpoint.
+
+

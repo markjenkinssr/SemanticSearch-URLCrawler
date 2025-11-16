@@ -1,0 +1,71 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: semantic-search-postgres
+    environment:
+      POSTGRES_USER: semanticsearch
+      POSTGRES_PASSWORD: semanticsearch123
+      POSTGRES_DB: semanticsearch
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/migrations:/docker-entrypoint-initdb.d
+    networks:
+      - semantic-search-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U semanticsearch"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: semantic-search-backend
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      DATABASE_URL: postgresql://semanticsearch:semanticsearch123@postgres:5432/semanticsearch
+      OLLAMA_URL: http://host.docker.internal:11434
+      OLLAMA_MODEL: nomic-embed-text
+      VECTOR_DIMENSIONS: 768
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - semantic-search-network
+    command: npm run dev
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: semantic-search-frontend
+    environment:
+      VITE_API_URL: http://backend:3000/api
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+    networks:
+      - semantic-search-network
+    command: npm run dev -- --host 0.0.0.0
+
+volumes:
+  postgres_data:
+
+networks:
+  semantic-search-network:
+    driver: bridge
